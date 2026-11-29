@@ -1,18 +1,10 @@
-# Stage 1: Build React frontend
-FROM node:20-slim AS frontend-builder
-
-WORKDIR /app/frontend
-COPY frontend/package*.json ./
-RUN npm ci
-COPY frontend/ ./
-RUN npm run build
-
-
-# Stage 2: Python FastAPI + MediaPipe runtime (serves API + WebSocket + built React SPA)
+# GYMSENSE FastAPI Backend — Render.com Production Dockerfile
+# Frontend is deployed separately on Vercel, so this is Python-only.
 FROM python:3.11-slim
 
 WORKDIR /app
 
+# Install system libs required by OpenCV & MediaPipe
 RUN apt-get update && apt-get install -y --no-install-recommends \
     curl \
     libgl1 \
@@ -25,23 +17,26 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
     libgles2 \
     && rm -rf /var/lib/apt/lists/*
 
+# Install Python dependencies
 COPY requirements.txt .
 RUN pip install --no-cache-dir -r requirements.txt
 
+# Copy application code
 COPY gymsense/ ./gymsense/
 COPY backend/ ./backend/
-COPY pose_landmarker_lite.task ./
-COPY --from=frontend-builder /app/frontend/dist ./frontend/dist
 
+# Copy pose model if already downloaded locally (optional — app downloads at startup if missing)
+COPY pose_landmarker_lite.task ./
+
+# Non-root user for security
 RUN useradd --create-home --shell /bin/bash app && chown -R app:app /app
 USER app
 
-ENV PORT=8000 \
-    PYTHONUNBUFFERED=1
+ENV PYTHONUNBUFFERED=1
 
-EXPOSE 8000
+EXPOSE 10000
 
-HEALTHCHECK --interval=30s --timeout=10s --start-period=40s --retries=3 \
-    CMD curl -f http://localhost:${PORT}/api/health || exit 1
+HEALTHCHECK --interval=30s --timeout=10s --start-period=60s --retries=3 \
+    CMD curl -f http://localhost:${PORT:-10000}/api/health || exit 1
 
-CMD ["sh", "-c", "uvicorn backend.main:app --host 0.0.0.0 --port ${PORT:-8000}"]
+CMD ["sh", "-c", "uvicorn backend.main:app --host 0.0.0.0 --port ${PORT:-10000}"]

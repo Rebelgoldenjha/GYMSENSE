@@ -1,11 +1,14 @@
 services:
   - type: web
-    name: gymsense
+    name: gymsense-backend
     runtime: docker
     plan: free
+    dockerfilePath: ./Dockerfile
     healthCheckPath: /api/health
     envVars:
       - key: GYMSENSE_LOG_LEVEL
         value: INFO
       - key: GYMSENSE_CORS_ORIGINS
-        value: "*"
+        value: "https://gymsense.vercel.app,https://gymsense-git-main-rebelgoldenjha.vercel.app"
+      - key: PYTHONUNBUFFERED
+        value: "1"
