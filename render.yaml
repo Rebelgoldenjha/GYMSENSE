@@ -1,0 +1,11 @@
+services:
+  - type: web
+    name: gymsense
+    runtime: docker
+    plan: free
+    healthCheckPath: /api/health
+    envVars:
+      - key: GYMSENSE_LOG_LEVEL
+        value: INFO
+      - key: GYMSENSE_CORS_ORIGINS
+        value: "*"

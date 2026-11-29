@@ -46,3 +46,7 @@ ssl/
 # Temporary files
 *.tmp
 *.temp
+
+# Frontend build & dependencies
+frontend/node_modules/
+frontend/dist/

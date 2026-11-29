@@ -1,0 +1,1 @@
+"""GYMSENSE FastAPI backend package."""
